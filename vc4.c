@@ -35,6 +35,18 @@ static int vc4_init(struct driver *drv)
 	/* Android CTS tests require this. */
 	drv_add_combination(drv, DRM_FORMAT_BGR888, &LINEAR_METADATA, BO_USE_SW_MASK);
 
+	/*
+	 * USB cameras through the external camera HAL: it writes YUV preview
+	 * and video buffers, and JPEG snapshots into HAL_PIXEL_FORMAT_BLOB,
+	 * which gralloc allocates as R8.
+	 */
+	drv_modify_combination(drv, DRM_FORMAT_NV12, &LINEAR_METADATA,
+			       BO_USE_CAMERA_READ | BO_USE_CAMERA_WRITE);
+	drv_modify_combination(drv, DRM_FORMAT_YVU420_ANDROID, &LINEAR_METADATA,
+			       BO_USE_CAMERA_READ | BO_USE_CAMERA_WRITE);
+	drv_add_combination(drv, DRM_FORMAT_R8, &LINEAR_METADATA,
+			    BO_USE_SW_MASK | BO_USE_CAMERA_READ | BO_USE_CAMERA_WRITE);
+
 	return drv_modify_linear_combinations(drv);
 }
 
