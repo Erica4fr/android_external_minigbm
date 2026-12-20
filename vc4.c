@@ -22,7 +22,7 @@ static const uint32_t render_target_formats[] = { DRM_FORMAT_ABGR8888, DRM_FORMA
 						  DRM_FORMAT_BGR565, DRM_FORMAT_RGB565 };
 
 static const uint32_t texture_source_formats[] = { DRM_FORMAT_NV12, DRM_FORMAT_NV21,
-						   DRM_FORMAT_YVU420 };
+						   DRM_FORMAT_YVU420, DRM_FORMAT_YVU420_ANDROID };
 
 static int vc4_init(struct driver *drv)
 {
@@ -123,6 +123,21 @@ static void *vc4_bo_map(struct bo *bo, struct vma *vma, size_t plane, uint32_t m
 		    bo_map.offset);
 }
 
+/*
+ * Android asks for its flexible YUV format (HAL_PIXEL_FORMAT_YCbCr_420_888),
+ * for example for software video decoder output. Without a mapping no
+ * combination matches and the allocation fails. NV12, as in newer minigbm.
+ */
+static uint32_t vc4_resolve_format(struct driver *drv, uint32_t format, uint64_t use_flags)
+{
+	switch (format) {
+	case DRM_FORMAT_FLEX_YCbCr_420_888:
+		return DRM_FORMAT_NV12;
+	default:
+		return format;
+	}
+}
+
 const struct backend backend_vc4 = {
 	.name = "vc4",
 	.init = vc4_init,
@@ -132,6 +147,7 @@ const struct backend backend_vc4 = {
 	.bo_destroy = drv_gem_bo_destroy,
 	.bo_map = vc4_bo_map,
 	.bo_unmap = drv_bo_munmap,
+	.resolve_format = vc4_resolve_format,
 };
 
 #endif
